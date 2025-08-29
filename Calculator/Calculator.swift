@@ -162,7 +162,7 @@ struct Calculator{
             case .number, .variable:
                 output.append(token)
                 
-            case .function:
+            case .prefix:
                 stack.append(token)
                 
             case .postfix:
@@ -181,7 +181,7 @@ struct Calculator{
                                 break loop
                             }
                         } else { break loop }
-                    case .function:
+                    case .prefix:
                         output.append(stack.removeLast())
                     default:
                         break loop   // 👈 must break the while, not just switch
@@ -198,7 +198,7 @@ struct Calculator{
                     output.append(stack.removeLast())
                 }
                 _ = stack.popLast() // remove "("
-                if let top = stack.last, top.type == .function {
+                if let top = stack.last, top.type == .prefix {
                     output.append(stack.removeLast())
                 }
                 
@@ -228,7 +228,7 @@ struct Calculator{
             case .variable:
                 stack.append(.init(val: token, left: nil, right: nil))
                 
-            case .function:
+            case .prefix:
                 if let arg = stack.popLast() {
                     stack.append(.init(val: token, left: arg, right: nil))
                 } else {
@@ -288,7 +288,7 @@ struct Calculator{
             }else{
                 throw CalError.InvalidMemory(str: "\(node.val.str) not in memory")
             }
-        case .function:
+        case .prefix:
             if let f = self.uniop.dict[node.val.str]{
                 if let left = node.left{
                     return f(try output(node: left))

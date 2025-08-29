@@ -16,7 +16,7 @@ enum CalError:Error{
 enum TokenType{
     case number
     case variable
-    case function//(Int)
+    case prefix//(Int)
     case infix
     case postfix
     case lb, rb
@@ -35,7 +35,7 @@ enum TokenType{
             return Self.postfix
         }
         if try /[a-z]+/.wholeMatch(in: str) != nil {
-            return Self.function(1)
+            return Self.prefix
         }
         if (str == "("){
             return Self.lb
@@ -96,11 +96,11 @@ extension Entry {
             
             
             if token == "dx" {
-                return Entry(str: token, type: .function/*(2)*/) // exactly 2 args
+                return Entry(str: token, type: .prefix/*(2)*/) // exactly 2 args
             }
             
             if try /[a-z]+/.wholeMatch(in: token) != nil {
-                return Entry(str: token, type: .function/*(1)*/)
+                return Entry(str: token, type: .prefix/*(1)*/)
             }
             throw CalError.NotAToken(str: "\(token) is not a token")
         }
