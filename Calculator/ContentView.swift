@@ -61,7 +61,7 @@ struct ContentView: View {
                     // Functions list
                     self.functions
                 }
-                if let root = calculator.root {
+                if calculator.root != nil {
                     self.tree
                 }
             }
@@ -101,7 +101,7 @@ struct ContentView: View {
                         }
                             .fontWeight(.bold)
                         Spacer()
-                        Text("\(calculator.memory.dict[key]!)")
+                        Text("\(calculator.memory.dict[key]!.value)")
                             .fontWeight(.bold)
                     }
                 }
@@ -168,23 +168,25 @@ struct ContentView: View {
     private func add() {
         let x = input2.split(separator: "=")
         if x.count == 2{
-            var value:Double=0
             if let val = Double(x[1]){
-                value = val
-            }
-            else {
-                print("Invalid number: \(x[1])")
-            }
-            do {
-                let key = String(x[0])
-                try calculator.addMem(key: key, val: value)
-            } catch {
-                errorMessage = "\(error)"
+                do {
+                    let key = String(x[0])
+                    try calculator.addMem(key: key, val: val)
+                } catch {
+                    errorMessage = "\(error)"
+                }
+            }else{
+                do {
+                    let key = String(x[0])
+                    try calculator.transfMem(key: key, val: String(x[1]))
+                } catch {
+                    errorMessage = "\(error)"
+                }
             }
         }else{
             do {
                 let key = String(x[0])
-                try calculator.addMem(key: key, val: nil)
+                try calculator.memory.addKey(key: key)
             } catch {
                 errorMessage = "\(error)"
             }

@@ -137,8 +137,8 @@ extension MultiFunc{
             return -1
         }
         
-        var n = nums[0]
-        var r = nums[1]
+        let n = nums[0]
+        let r = nums[1]
         var result = n
         for i in stride(from: n-1, to: n - r, by: -1) {
             result *= i
@@ -276,19 +276,70 @@ struct Unifunc{
 
 struct Memory{
     
+    enum Content{
+        case value(Double)
+        case expression(String, ExprNode)
+        
+        var value:Double{
+            switch self {
+            case .value(let double):
+                return double
+            case .expression(let string, let exprNode):
+                do{
+                    return try Calculator.output(node: exprNode, memory: .init())
+                }catch{
+                    return .nan
+                }
+            }
+        }
+        
+        var expression:String?{
+            switch self {
+            case .value:
+                return nil
+            case .expression(let string, let exprNode):
+                return string
+            }
+        }
+        
+        var node:ExprNode?{
+            switch self {
+            case .value:
+                return nil
+            case .expression(let string, let exprNode):
+                return exprNode
+            }
+        }
+    }
+    
     var res:ExprNode? = nil
     
-    var dict:[String:Double] = [
-        "PI": Double.pi,
-        "E":exp(1),
-        "ANS":0
+    var dict:[String:Content] = [
+        "PI": .value(Double.pi),
+        "E": .value(exp(1)),
+        "ANS":.value(0)
     ]
     
     func isReserved(_ key: String) -> Bool {
         return ["ANS", "PI", "E"].contains(key)
     }
     
-    mutating func add(key:String, val:Double){
-        self.dict.updateValue(val, forKey: key)
+    mutating func addVal(key:String, val:Double){
+        self.dict.updateValue(.value(val), forKey: key)
+    }
+    
+    mutating func movVal(key:String, val:String)throws{
+        if let res = self.dict[val]{
+            self.dict.updateValue(res, forKey: key)
+        }else{
+            throw CalError.InvalidMemory(str:  "\(val) is not a valid key; Not uppercase")
+        }
+    }
+    
+    mutating func addKey(key:String)throws{
+        if try /[A-Z]+/.wholeMatch(in: key) == nil{
+            throw CalError.InvalidMemory(str: "\(key) is not a valid key; Not uppercase")
+        }
+        self.dict.updateValue(self.dict["ANS"]!, forKey: key)
     }
 }

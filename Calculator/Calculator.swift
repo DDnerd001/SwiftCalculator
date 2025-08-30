@@ -37,15 +37,25 @@ struct Calculator{
         self.result = .nan
     }
     
-    mutating func addMem(key:String, val:Double?)throws{
+    mutating func addMem(key:String, val:Double)throws{
         if memory.isReserved(key){
             throw CalError.InvalidMemory(str: "\(key) is not a valid key; \(key) is constant")
-        }else if val == nil{
-            self.memory.add(key: key, val: self.memory.dict["ANS"]!)
         }else if try /[A-Z]+/.wholeMatch(in: key) == nil{
             throw CalError.InvalidMemory(str: "\(key) is not a valid key; Not uppercase")
         }else{
-            self.memory.add(key: key, val: val!)
+            self.memory.addVal(key: key, val: val)
+        }
+    }
+    
+    mutating func transfMem(key:String, val:String)throws{
+        if memory.isReserved(key){
+            throw CalError.InvalidMemory(str: "\(key) is not a valid key; \(key) is constant")
+        }else if try /[A-Z]+/.wholeMatch(in: key) == nil{
+            throw CalError.InvalidMemory(str: "\(key) is not a valid key; Not uppercase")
+        }else if try /[A-Z]+/.wholeMatch(in: val) == nil{
+            throw CalError.InvalidMemory(str: "\(val) is not a valid key; Not uppercase")
+        }else{
+            try self.memory.movVal(key: key, val: val)
         }
     }
     
@@ -118,8 +128,8 @@ struct Calculator{
          }))*/
         try self.toTree()
         //print(self.printTree(self.root))
-        self.result = try self.output(node: root!)
-        self.memory.add(key: "ANS", val: self.result)
+        self.result = try Self.output(node: root!, memory: memory)
+        self.memory.addVal(key: "ANS", val: self.result)
     }
     
     
@@ -285,7 +295,7 @@ struct Calculator{
     
     
     
-    func output(node:ExprNode)throws -> Double{
+    static func output(node:ExprNode, memory:Memory)throws -> Double{
         switch node.val.type {
         case .number:
             if let x = Double(node.val.str){
@@ -294,8 +304,8 @@ struct Calculator{
                 throw CalError.NotANumber(str: "\(node.val.str)")
             }
         case .variable:
-            if let x = self.memory.dict[node.val.str]{
-                return x
+            if let x = memory.dict[node.val.str]{
+                return x.value
             }else{
                 throw CalError.InvalidMemory(str: "\(node.val.str) not in memory")
             }
@@ -303,13 +313,13 @@ struct Calculator{
             if arg > 1{
                 if let f = MultiFunc.dict[node.val.str]{
                     return try f.fun(node.nodes.map({ e in
-                        try output(node: e)
+                        try output(node: e, memory: memory)
                     }))
                 }
             }
             if let f = Unifunc.dict[node.val.str]{
                 if let arg = node.nodes.first{
-                    return f(try output(node: arg))
+                    return f(try output(node: arg, memory: memory))
                 }else{
                     throw CalError.InvalidExpression(str: "Input for \(node.val.str) is not found")
                 }
@@ -319,7 +329,7 @@ struct Calculator{
         case .infix:
             if let f = BiOp.dict[node.val.str]{
                 if node.nodes.count == 2{
-                    return f.fun(try output(node: node.nodes[0]), try output(node: node.nodes[1]))
+                    return f.fun(try output(node: node.nodes[0], memory: memory), try output(node: node.nodes[1], memory: memory))
                 }else{
                     throw CalError.InvalidExpression(str: "Inputs for \(node.val.str) are not found")
                 }
@@ -329,7 +339,7 @@ struct Calculator{
         case .postfix:
             if let f = UniOp.dict[node.val.str]{
                 if let left = node.nodes.first{
-                    return f.fun(try output(node: left))
+                    return f.fun(try output(node: left, memory: memory))
                 }else{
                     throw CalError.InvalidExpression(str: "Input for \(node.val.str) is not found")
                 }
