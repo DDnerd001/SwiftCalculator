@@ -1,32 +1,59 @@
 import Cocoa
 import Foundation
-import Calculator
+//import Calculator
 
-let x = "AA=".split(separator: "=")
-print(x.count)
-var value:Double
-if let val = Double(x[1]){
-    value = val
-}
-else {
-        print("Invalid number: \(x[1])")
+
+
+
+var greeting = "3e10"
+
+func trim(expression:String) -> String{
+    if expression == ""{
+        return ""
+        //throw CalError.InvalidExpression(str: "Expression is empty")
     }
-let key = String(x[0])
-print(value)
-var cal = Calculator()
-try cal.addMem(key: key, val: value)
-
-
-//var greeting = "-36716 . 36763 -3.5 77+ 2*X - (-Y + 4.2exp(-3)/cos(THETA) + (A+B)*(C-. 5)^2 - 7Z9 + log(10) +sin(X+Y)*(X2+3.14)+eX"
-
-var cal = Calculator()
-let str = "-PI+55*.2"
-
-cal.input(str: str)
-do{
-    try cal.parse()
-}catch {
-    print("Unexpected error: \(error).")
+    var buffer = expression
+    buffer.replace(/(\d+)(\s*)(\.)(\s*)(\d+)/) { match in
+        "\(match.1)\(match.3)\(match.5)"
+    }
+    buffer.replace(/([^0-9])(\.)(\s*)(\d+)/) { match in
+        "\(match.1)0\(match.2)\(match.4)"
+    }
+    
+    buffer.replace(/(\d)(\s+)(\d)/) { match in
+        "\(match.1)\(match.3)"
+    }
+    buffer.replace(/(\d)(\s+)(\d)/) { match in
+        "\(match.1)\(match.3)"
+    }
+    buffer.replace(/(\d+)(\s*)([a-zA-Z]+)/) { match in
+        "\(match.1)*\(match.3)"
+    }
+    buffer.replace(/([A-Z]+)(\s*)(\d+)/) { match in
+        "\(match.1)*\(match.3)"
+    }
+    buffer.replace(/\s+/) { match in
+        ""
+    }
+    if buffer.first! == "-"{
+        buffer = "0"+buffer
+    }
+    buffer.replace(/(\()(\-)/) { match in
+        "\(match.1)0\(match.2)"
+    }
+    buffer.replace(/(\d|[A-Z])(\()/) { match in
+        "\(match.1)*\(match.2)"
+    }
+    buffer.replace(/(\))(\d|[A-Z])/) { match in
+        "\(match.1)*\(match.2)"
+    }
+    buffer.replace(/(\+|\-|\*|\/|\^|\%|\(|\)|[a-z]+|\,)/) { match in
+        " \(match.1) "
+    }
+    buffer.replace(/(\s+)/) { match in
+        " "
+    }
+    return buffer
 }
-cal
-//print(cal.printTree(cal.root))
+
+print(trim(expression: greeting))

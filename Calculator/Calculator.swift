@@ -36,7 +36,7 @@ struct Calculator{
     
     let uniop = Unifunc()
     
-    var expression:String? = nil
+    var expression:String = ""
     
     var infix:Array<Entry> = []
     
@@ -44,7 +44,7 @@ struct Calculator{
     
     var root:ExprNode? = nil
     
-    var result:Double = 0
+    var result:Double = .nan
     
     let operators: [String: OpInfo] = [
         "+": OpInfo(precedence: 2, associativity: .left, isUnary: false, isPostfix: false),
@@ -58,11 +58,11 @@ struct Calculator{
     ]
     
     mutating func clear(){
-        self.expression = nil
+        self.expression = ""
         self.infix = []
         self.postfix = []
         self.root = nil
-        self.result = 0
+        self.result = .nan
     }
     
     mutating func addMem(key:String, val:Double?)throws{
@@ -82,10 +82,10 @@ struct Calculator{
     }
     
     func trim() throws -> String{
-        if expression == nil || expression == ""{
+        if expression == ""{
             throw CalError.InvalidExpression(str: "Expression is empty")
         }
-        var buffer = expression!
+        var buffer = expression
         buffer.replace(/(\d+)(\s*)(\.)(\s*)(\d+)/) { match in
             "\(match.1)\(match.3)\(match.5)"
         }
@@ -99,7 +99,7 @@ struct Calculator{
         buffer.replace(/(\d)(\s+)(\d)/) { match in
             "\(match.1)\(match.3)"
         }
-        buffer.replace(/(\d+)(\s*)([A-Z]+)/) { match in
+        buffer.replace(/(\d+)(\s*)([a-zA-Z]+)/) { match in
             "\(match.1)*\(match.3)"
         }
         buffer.replace(/([A-Z]+)(\s*)(\d+)/) { match in
@@ -120,7 +120,7 @@ struct Calculator{
         buffer.replace(/(\))(\d|[A-Z])/) { match in
             "\(match.1)*\(match.2)"
         }
-        buffer.replace(/(\+|\-|\*|\/|\^|\%|\(|\)|[a-z]+|\,)/) { match in
+        buffer.replace(/(\+|\-|\*|\/|\^|\%|\(|\)|[a-z]+|\,|\!)/) { match in
             " \(match.1) "
         }
         buffer.replace(/(\s+)/) { match in
@@ -134,7 +134,7 @@ struct Calculator{
         //print("start")
         self.expression = try trim()
         //print(self.expression!)
-        self.infix = try self.expression!.split(separator: " ").map { str in
+        self.infix = try self.expression.split(separator: " ").map { str in
             Entry(str: String(str), type: try .map(String(str)))
         }
         /*print(self.infix.map({ e in

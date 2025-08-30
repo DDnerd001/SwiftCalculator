@@ -11,8 +11,6 @@ struct ContentView: View {
     @State private var calculator = Calculator()
     @State private var input: String = ""
     @State private var input2: String = ""
-    @State private var parsedExpression: String = ""
-    @State private var result: String = ""
     @State private var errorMessage: String = ""
     
     var body: some View {
@@ -31,16 +29,16 @@ struct ContentView: View {
             }
             .padding(.horizontal)
             // Parsed expression
-            if !parsedExpression.isEmpty {
-                Text("Parsed: \(parsedExpression)")
+            if !calculator.expression.isEmpty {
+                Text("Parsed: \(calculator.expression)")
                     .font(.subheadline)
                     .foregroundColor(.secondary)
                     .padding(.horizontal)
             }
             
             // Result or error
-            if !result.isEmpty {
-                Text("Result: \(result)")
+            if !calculator.result.isNaN {
+                Text("Result: \(String(calculator.result))")
                     .font(.title2)
                     .fontWeight(.bold)
                     .foregroundColor(.blue)
@@ -80,7 +78,9 @@ struct ContentView: View {
                             .padding(.horizontal)
                             ForEach(Array(calculator.memory.dict.keys.sorted()), id: \.self) { key in
                                 HStack {
-                                    Text(key)
+                                    Button(key) {
+                                        inputAppend(key)
+                                    }
                                         .fontWeight(.bold)
                                     Spacer()
                                     Text("\(calculator.memory.dict[key]!)")
@@ -102,7 +102,13 @@ struct ContentView: View {
                         ScrollView {
                             LazyVGrid(columns: [GridItem(.adaptive(minimum: 80), spacing: 16)]) {
                                 ForEach(Array(calculator.uniop.dict.keys.sorted()), id: \.self) { fn in
-                                    Text(fn)
+                                    Button(fn) {
+                                        if fn == "!"{
+                                            inputAppend(fn)
+                                        }else{
+                                            inputAppend(fn+"(")
+                                        }
+                                    }
                                         .padding(6)
                                         .background(Color.gray.opacity(0.2))
                                         .cornerRadius(8)
@@ -130,6 +136,10 @@ struct ContentView: View {
         }
         
         
+    }
+    
+    private func inputAppend(_ str:String){
+        self.input.append(str)
     }
     
     
@@ -165,12 +175,9 @@ struct ContentView: View {
         calculator.input(str: input)
         do {
             try calculator.parse()
-            parsedExpression = calculator.expression ?? ""
-            result = String(calculator.result)
             errorMessage = ""
         } catch {
-            parsedExpression = ""
-            result = ""
+            calculator.clear()
             errorMessage = "\(error)"
         }
     }

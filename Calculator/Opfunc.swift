@@ -37,41 +37,59 @@ struct Unifunc{
     typealias UniOp = (_ val:Double)->Double
     
     let dict:[String:UniOp] = [
-        "SIN": { val in
+        "sin": { val in
             return sin(val)
         },
-        "COS": { val in
+        "cos": { val in
             return cos(val)
         },
-        "TAN": { val in
+        "tan": { val in
             return tan(val)
         },
-        "SINH": { val in
+        "sinh": { val in
             return sinh(val)
         },
-        "COSH": { val in
+        "cosh": { val in
             return cosh(val)
         },
-        "TANH": { val in
+        "tanh": { val in
             return tanh(val)
         },
-        "ARCSIN": { val in
+        "arcsin": { val in
             return asin(val)
         },
-        "ARCCOS": { val in
+        "arccos": { val in
             return acos(val)
         },
-        "ARCTAN": { val in
+        "arctan": { val in
             return atan(val)
         },
-        "ROUND": { val in
+        "round": { val in
             return round(val)
         },
-        "SQRT": { val in
+        "sqrt": { val in
             return val.squareRoot()
         },
-        "LOG": { val in
+        "log": { val in
+            return log10(val)
+        },
+        "ln": { val in
             return log(val)
+        },
+        "exp": { val in
+            return exp(val)
+        },
+        "abs": { val in
+            return abs(val)
+        },
+        "floor": { val in
+            return floor(val)
+        },
+        "ceil": { val in
+            return ceil(val)
+        },
+        "e": { val in
+            return pow(10, val)
         },
         "!": { val in
             var x:Int = 1
