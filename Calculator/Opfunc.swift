@@ -276,7 +276,8 @@ struct Unifunc{
 
 struct Memory{
     
-    enum Content{
+    enum Content:CustomStringConvertible{
+        
         case value(Double)
         case expression(String, ExprNode)
         
@@ -285,11 +286,7 @@ struct Memory{
             case .value(let double):
                 return double
             case .expression(let string, let exprNode):
-                do{
-                    return try Calculator.output(node: exprNode, memory: .init())
-                }catch{
-                    return .nan
-                }
+                return .nan
             }
         }
         
@@ -308,6 +305,15 @@ struct Memory{
                 return nil
             case .expression(let string, let exprNode):
                 return exprNode
+            }
+        }
+        
+        var description:String{
+            switch self {
+            case .value:
+                return self.value.description
+            case .expression(let string, let exprNode):
+                return string
             }
         }
     }

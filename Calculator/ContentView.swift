@@ -101,7 +101,7 @@ struct ContentView: View {
                         }
                             .fontWeight(.bold)
                         Spacer()
-                        Text("\(calculator.memory.dict[key]!.value)")
+                        Text("\(calculator.memory.dict[key]!.description)")
                             .fontWeight(.bold)
                     }
                 }
