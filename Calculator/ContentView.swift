@@ -54,88 +54,94 @@ struct ContentView: View {
             HStack{
                 VStack{
                     // Memory values
-                    VStack(alignment: .leading) {
-                        HStack {
-                            Text("Memory")
-                                .font(.headline)
-                            Spacer()
-                            Button("Clear") {
-                                calculator.memory = Memory() // reset to PI, E, ANS
-                            }
-                            .foregroundColor(.red)
-                        }
-                        
-                        List {
-                            HStack {
-                                TextField("Key:Value", text: $input2)
-                                    .textFieldStyle(RoundedBorderTextFieldStyle())
-                                
-                                Button("Add") {
-                                    add()
-                                }
-                                .buttonStyle(.borderedProminent)
-                            }
-                            .padding(.horizontal)
-                            ForEach(Array(calculator.memory.dict.keys.sorted()), id: \.self) { key in
-                                HStack {
-                                    Button(key) {
-                                        inputAppend(key)
-                                    }
-                                        .fontWeight(.bold)
-                                    Spacer()
-                                    Text("\(calculator.memory.dict[key]!)")
-                                        .fontWeight(.bold)
-                                }
-                            }
-                        }
-                        .frame(height: 200)
-                    }
-                    .padding(.horizontal)
+                    self.memory
                     
                     Divider()
                     
                     // Functions list
-                    VStack(alignment: .leading) {
-                        Text("Functions")
-                            .font(.headline)
-                        
-                        ScrollView {
-                            LazyVGrid(columns: [GridItem(.adaptive(minimum: 80), spacing: 16)]) {
-                                ForEach(Array(calculator.uniop.dict.keys.sorted()), id: \.self) { fn in
-                                    Button(fn) {
-                                        if fn == "!"{
-                                            inputAppend(fn)
-                                        }else{
-                                            inputAppend(fn+"(")
-                                        }
-                                    }
-                                        .padding(6)
-                                        .background(Color.gray.opacity(0.2))
-                                        .cornerRadius(8)
-                                }
-                            }
-                        }
-                        .frame(height: 150)
-                    }
-                    .padding(.horizontal)
+                    self.functions
                 }
                 if let root = calculator.root {
-                    VStack(alignment: .leading) {
-                        Text("Expression Tree")
-                            .font(.headline)
-                        
-                        ScrollView(.horizontal) {
-                            ExprTreeView(node: root)
-                                .padding()
-                        }
-                    }
-                    .padding(.horizontal)
+                    self.tree
                 }
             }
             Spacer()
         }
         
         
+    }
+    
+    var memory:some View{
+        VStack(alignment: .leading) {
+            HStack {
+                Text("Memory")
+                    .font(.headline)
+                Spacer()
+                Button("Clear") {
+                    calculator.memory = Memory() // reset to PI, E, ANS
+                }
+                .foregroundColor(.red)
+            }
+            
+            List {
+                HStack {
+                    TextField("Key:Value", text: $input2)
+                        .textFieldStyle(RoundedBorderTextFieldStyle())
+                    
+                    Button("Add") {
+                        add()
+                    }
+                    .buttonStyle(.borderedProminent)
+                }
+                .padding(.horizontal)
+                ForEach(Array(calculator.memory.dict.keys.sorted()), id: \.self) { key in
+                    HStack {
+                        Button(key) {
+                            inputAppend(key)
+                        }
+                            .fontWeight(.bold)
+                        Spacer()
+                        Text("\(calculator.memory.dict[key]!)")
+                            .fontWeight(.bold)
+                    }
+                }
+            }
+            .frame(height: 200)
+        }
+        .padding(.horizontal)
+    }
+    
+    var functions: some View {
+        VStack(alignment: .leading) {
+            Text("Functions")
+                .font(.headline)
+            
+            ScrollView {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 80), spacing: 16)]) {
+                    let keys = Array(Unifunc.dict.keys.sorted())
+                    
+                    ForEach(keys, id: \.self) { fn in
+                        FunctionButton(fn: fn, input: self.$input)
+                    }
+                }
+            }
+            .frame(height: 150)
+        }
+        .padding(.horizontal)
+    }
+    
+    
+    var tree:some View{
+        VStack(alignment: .leading) {
+            Text("Expression Tree")
+                .font(.headline)
+            
+            ScrollView(.horizontal) {
+                ExprTreeView(node: calculator.root)
+                    .padding()
+            }
+        }
+        .padding(.horizontal)
     }
     
     private func inputAppend(_ str:String){
@@ -153,7 +159,6 @@ struct ContentView: View {
             else {
                 print("Invalid number: \(x[1])")
             }
-            let key = String(x[0])
             do {
                 let key = String(x[0])
                 try calculator.addMem(key: key, val: value)

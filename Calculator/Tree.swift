@@ -19,10 +19,13 @@ struct ExprTreeView: View {
                     .background(Color.blue.opacity(0.2))
                     .cornerRadius(8)
                 
-                // Children
-                HStack(alignment: .top, spacing: 20) {
-                    ExprTreeView(node: node.left)
-                    ExprTreeView(node: node.right)
+                // Children (any number of arguments)
+                if !node.nodes.isEmpty {
+                    HStack(alignment: .top, spacing: 20) {
+                        ForEach(Array(node.nodes.enumerated()), id: \.offset) { _, child in
+                            ExprTreeView(node: child)
+                        }
+                    }
                 }
             }
         } else {

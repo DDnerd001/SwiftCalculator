@@ -13,50 +13,38 @@ enum CalError:Error{
     case AlgorithmError(String)
 }
 
-enum TokenType{
+enum TokenType:Equatable{
     case number
     case variable
-    case prefix//(Int)
+    case function(Int)
     case infix
     case postfix
     case lb, rb
     case comma
     
-    
-    static func map(_ str:String) throws -> Self{
-        
-        if try /(\+|\-|\*|\/|\%|\^)/.wholeMatch(in: str) != nil {
-            return Self.infix
+    static func ==(lhs: TokenType, rhs: TokenType) -> Bool {
+        switch (lhs, rhs) {
+        case (.number, .number), (.variable, .variable),
+            (.infix, .infix), (.postfix, .postfix),
+            (.lb, .lb), (.rb, .rb), (.comma, .comma):
+            return true
+        case let (.function(a), .function(b)):
+            return a == b
+        default:
+            return false
         }
-        if try /[A-Z]+/.wholeMatch(in: str) != nil {
-            return Self.variable
-        }
-        if try /\!/.wholeMatch(in: str) != nil {
-            return Self.postfix
-        }
-        if try /[a-z]+/.wholeMatch(in: str) != nil {
-            return Self.prefix
-        }
-        if (str == "("){
-            return Self.lb
-        }
-        if (str == ")"){
-            return Self.rb
-        }
-        if nil != Double(str){
-            return Self.number
-        }
-        throw CalError.NotAToken(str: "\(str) is not a token")
     }
 }
 
-enum Assoc { case left, right }
+enum Assoc {
+    case left
+    case right
+    case none   // for functions or prefix/postfix
+}
 
-struct OpInfo {
-    let precedence: Int
-    let associativity: Assoc
-    let isUnary: Bool
-    let isPostfix: Bool
+protocol OpInfo {
+    var precedence: Int {get}
+    var associativity: Assoc {get}
 }
 
 
@@ -75,35 +63,51 @@ struct Entry{
 
 extension Entry {
     static func map(_ token: String) throws -> Entry {
-        if let _ = Double(token) {
-            return Entry(str: token, type: .number)
-        }
         switch token {
-        case "+", "-", "*", "/", "^", "%":
-            return Entry(str: token, type: .infix)
         case "(":
             return Entry(str: token, type: .lb)
         case ")":
             return Entry(str: token, type: .rb)
         case ",":
             return Entry(str: token, type: .comma)
-        case "!":
-            return Entry(str: token, type: .postfix)
         default:
+            if let _ = Double(token) {
+                return Entry(str: token, type: .number)
+            }
+            if BiOp.dict.keys.contains(token){
+                return Entry(str: token, type: .infix)
+            }
+            if let u = UniOp.dict[token] {
+                let tt: TokenType = (u.t == .postfix) ? .postfix : .function(1)
+                return Entry(str: token, type: tt)
+            }
+            
             if try /[A-Z]+/.wholeMatch(in: token) != nil {
                 return Entry(str: token, type: .variable)
             }
-            
-            
-            if token == "dx" {
-                return Entry(str: token, type: .prefix/*(2)*/) // exactly 2 args
+            if let m = MultiFunc.dict[token] {
+                return Entry(str: token, type: .function(m.arg))
             }
-            
-            if try /[a-z]+/.wholeMatch(in: token) != nil {
-                return Entry(str: token, type: .prefix/*(1)*/)
+            if Unifunc.dict.keys.contains(token) {
+                return Entry(str: token, type: .function(1))
             }
             throw CalError.NotAToken(str: "\(token) is not a token")
         }
         
     }
+}
+
+
+public class ExprNode {
+    
+    var val : Entry
+    
+    var nodes:[ExprNode]
+    
+    init(val: Entry, childs: [ExprNode]) {
+        self.val = val
+        self.nodes = childs
+    }
+    
+    
 }

@@ -11,30 +11,12 @@ import RegexBuilder
 
 
 
-public class ExprNode {
-    
-    var val : Entry
-    
-    var left:ExprNode?
-    var right:ExprNode?
-    
-    init(val: Entry, left: ExprNode?, right: ExprNode?) {
-        self.val = val
-        self.left = left
-        self.right = right
-    }
-    
-    
-}
+
 
 
 struct Calculator{
     
     var memory:Memory = Memory()
-    
-    let biop = Bifunc()
-    
-    let uniop = Unifunc()
     
     var expression:String = ""
     
@@ -45,17 +27,6 @@ struct Calculator{
     var root:ExprNode? = nil
     
     var result:Double = .nan
-    
-    let operators: [String: OpInfo] = [
-        "+": OpInfo(precedence: 2, associativity: .left, isUnary: false, isPostfix: false),
-        "-": OpInfo(precedence: 2, associativity: .left, isUnary: false, isPostfix: false),
-        "*": OpInfo(precedence: 3, associativity: .left, isUnary: false, isPostfix: false),
-        "/": OpInfo(precedence: 3, associativity: .left, isUnary: false, isPostfix: false),
-        "%": OpInfo(precedence: 3, associativity: .left, isUnary: false, isPostfix: false),
-        "^": OpInfo(precedence: 4, associativity: .right, isUnary: false, isPostfix: false),
-        "!": OpInfo(precedence: 5, associativity: .left, isUnary: true, isPostfix: true),
-        // unary minus handled separately
-    ]
     
     mutating func clear(){
         self.expression = ""
@@ -135,12 +106,12 @@ struct Calculator{
         self.expression = try trim()
         //print(self.expression!)
         self.infix = try self.expression.split(separator: " ").map { str in
-            Entry(str: String(str), type: try .map(String(str)))
+            try Entry.map(String(str))
         }
         /*print(self.infix.map({ e in
          "\(e.str):\(e.type),"
          }))*/
-        infixToPostfix()
+        try infixToPostfix()
         /*print(self.postfix.map({ e in
          "\(e.str)+\(e.type),"
          }))*/
@@ -153,62 +124,80 @@ struct Calculator{
     
     
     
-    mutating func infixToPostfix() {
+    mutating func infixToPostfix() throws{
         var output: [Entry] = []
         var stack: [Entry] = []
         
         for token in self.infix {
             switch token.type {
+                
+                // Numbers and variables go straight to output
             case .number, .variable:
                 output.append(token)
                 
-            case .prefix:
+                // Functions go onto the stack
+            case .function:
+                stack.append(token)
+                output.append(Entry.init(str: ",", type: .comma))//use as sentinal...
+                
+                // Commas: pop until left parenthesis
+            case .comma:
+                while let top = stack.last {
+                    if case .lb = top.type {
+                        break
+                    }
+                    output.append(stack.removeLast())
+                }
+                
+                // Infix operators
+            case .infix:
+                // pop while precedence/associativity rules hold
+                while let top = stack.last {
+                    if case .infix = top.type {
+                        let op1 = BiOp.dict[token.str]!
+                        let op2 = BiOp.dict[top.str]!
+                        
+                        if (op1.associativity == .left && op1.precedence <= op2.precedence) ||
+                            (op1.associativity == .right && op1.precedence < op2.precedence) {
+                            output.append(stack.removeLast())
+                            continue
+                        }
+                    }
+                    break
+                }
                 stack.append(token)
                 
+                // Prefix/postfix unary operators treated as functions
             case .postfix:
                 output.append(token)
                 
-            case .infix:
-                loop: while let top = stack.last {
-                    switch top.type {
-                    case .infix:
-                        if let topInfo = operators[top.str],
-                           let curInfo = operators[token.str] {
-                            if (topInfo.precedence > curInfo.precedence) ||
-                                (topInfo.precedence == curInfo.precedence && curInfo.associativity == .left) {
-                                output.append(stack.removeLast())
-                            } else {
-                                break loop
-                            }
-                        } else { break loop }
-                    case .prefix:
-                        output.append(stack.removeLast())
-                    default:
-                        break loop   // 👈 must break the while, not just switch
-                    }
-                }
-                stack.append(token)
-                
-                
-                
+                // Left parenthesis
             case .lb:
                 stack.append(token)
-            case .rb:
-                while let top = stack.last, top.str != "(" {
-                    output.append(stack.removeLast())
-                }
-                _ = stack.popLast() // remove "("
-                if let top = stack.last, top.type == .prefix {
-                    output.append(stack.removeLast())
-                }
                 
-            case .comma:
-                break
+                // Right parenthesis: pop until left parenthesis
+            case .rb:
+                while let top = stack.last {
+                    if case .lb = top.type {
+                        stack.removeLast() // pop "("
+                        break
+                    } else {
+                        output.append(stack.removeLast())
+                    }
+                }
+                // if function is on top, pop it too
+                if let top = stack.last, case .function = top.type {
+                    output.append(stack.removeLast())
+                }
             }
         }
         
-        while let top = stack.popLast() {
-            output.append(top)
+        // Drain remaining stack
+        while let top = stack.last {
+            if case .lb = top.type {
+                throw CalError.InvalidMemory(str: "Mismatched parentheses at end")
+            }
+            output.append(stack.removeLast())
         }
         
         self.postfix =  output
@@ -216,60 +205,81 @@ struct Calculator{
     
     
     
-    mutating func toTree() throws  {
+    mutating func toTree() throws {
         var stack: [ExprNode] = []
         
-        for token in self.postfix  {
+        for token in self.postfix {
             switch token.type {
-            case .number:
-                stack.append(.init(val: token, left: nil, right: nil))
+            case .number, .variable:
+                // Leaf nodes
+                stack.append(ExprNode(val: token, childs: []))
                 
-                
-            case .variable:
-                stack.append(.init(val: token, left: nil, right: nil))
-                
-            case .prefix:
-                if let arg = stack.popLast() {
-                    stack.append(.init(val: token, left: arg, right: nil))
-                } else {
-                    throw CalError.InvalidExpression(str: "Function \(token.str) wasn't associated with value")
-                }
+                /*
+                 case .function(let n):
+                 // Unary prefix function
+                 var arr:[ExprNode] = []
+                 
+                 guard let arg = stack.popLast() else {
+                 throw CalError.InvalidExpression(str: "Function \(token.str) wasn't associated with value")
+                 }
+                 stack.append(ExprNode(val: token, childs: [arg]))*/
                 
             case .postfix:
-                if let child = stack.popLast() {
-                    stack.append(.init(val: token, left: child, right: nil))
-                } else {
+                // Unary postfix function
+                guard let arg = stack.popLast() else {
                     throw CalError.InvalidExpression(str: "Postfix \(token.str) wasn't associated with value")
                 }
+                stack.append(ExprNode(val: token, childs: [arg]))
                 
             case .infix:
+                // Binary operators
                 guard let right = stack.popLast(), let left = stack.popLast() else {
                     throw CalError.InvalidExpression(str: "Infix \(token.str) wasn't associated with values")
                 }
-                stack.append(.init(val: token, left: left, right: right))
-                /*
-                if let right = stack.popLast(), let left = stack.popLast() {
-                    stack.append(.init(val: token, left: left, right: right))
-                } else {
-                    throw CalError.InvalidExpression(str: "Infix \(token.str) wasn't associated with values")
-                }*/
+                stack.append(ExprNode(val: token, childs: [left, right]))
                 
+            case .function(let argCount):
+                var args: [ExprNode] = []
                 
+                // Pop until sentinel comma
+                while let last = stack.last, last.val.type != .comma {
+                    args.insert(stack.removeLast(), at: 0)
+                }
+                // Remove the sentinel
+                if let last = stack.last, last.val.type == .comma {
+                    _ = stack.popLast()
+                }
                 
-            case .lb, .rb:
-                break // Parentheses are handled in infix → postfix
-            case .comma:
-                break
+                // For fixed-arity functions, check argument count
+                if argCount != .max && args.count != argCount {
+                    throw CalError.InvalidExpression(str: "Function \(token.str) expects \(argCount) arguments, got \(args.count)")
+                }
+                
+                stack.append(ExprNode(val: token, childs: args))
+                
+            case .lb, .rb, .comma:
+                break // handled in infix → postfix
             }
         }
         
-        self.root = stack.last
+        guard let rootNode = stack.last else {
+            throw CalError.InvalidExpression(str: "No expression tree created")
+        }
+        
+        self.root = rootNode
     }
+    
     
     
     func printTree(_ node: ExprNode?) -> String {
         guard let node = node else { return "" }
-        return "(\(printTree(node.left)) \(node.val.str) \(printTree(node.right)))"
+        var str = ""
+        if !node.nodes.isEmpty{
+            str = node.nodes.map({ e in
+                printTree(e)
+            }).joined(separator: ",")
+        }
+        return "\(node.val.str)(\(str)"
     }
     
     
@@ -288,10 +298,17 @@ struct Calculator{
             }else{
                 throw CalError.InvalidMemory(str: "\(node.val.str) not in memory")
             }
-        case .prefix:
-            if let f = self.uniop.dict[node.val.str]{
-                if let left = node.left{
-                    return f(try output(node: left))
+        case .function(let arg):
+            if arg > 1{
+                if let f = MultiFunc.dict[node.val.str]{
+                    return try f.fun(node.nodes.map({ e in
+                        try output(node: e)
+                    }))
+                }
+            }
+            if let f = Unifunc.dict[node.val.str]{
+                if let arg = node.nodes.first{
+                    return f(try output(node: arg))
                 }else{
                     throw CalError.InvalidExpression(str: "Input for \(node.val.str) is not found")
                 }
@@ -299,9 +316,9 @@ struct Calculator{
                 throw CalError.InvalidMemory(str: "\(node.val.str) is not a function")
             }
         case .infix:
-            if let f = self.biop.dict[node.val.str]{
-                if let left = node.left, let right = node.right{
-                    return f(try output(node: left), try output(node: right))
+            if let f = BiOp.dict[node.val.str]{
+                if node.nodes.count == 2{
+                    return f.fun(try output(node: node.nodes[0]), try output(node: node.nodes[1]))
                 }else{
                     throw CalError.InvalidExpression(str: "Inputs for \(node.val.str) are not found")
                 }
@@ -309,8 +326,8 @@ struct Calculator{
                 throw CalError.InvalidMemory(str: "\(node.val.str) is not a function")
             }
         case .postfix:
-            if let f = self.uniop.dict[node.val.str]{
-                if let left = node.left{
+            if let f = Unifunc.dict[node.val.str]{
+                if let left = node.nodes.first{
                     return f(try output(node: left))
                 }else{
                     throw CalError.InvalidExpression(str: "Input for \(node.val.str) is not found")
