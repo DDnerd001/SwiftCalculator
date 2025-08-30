@@ -12,7 +12,7 @@ struct FunctionButton: View {
     
     var body: some View {
         Button(action: {
-            if fn == "!" {
+            if Calculator.symOp.contains(fn) {
                 input.append(fn)
             } else {
                 input.append(fn + "(")

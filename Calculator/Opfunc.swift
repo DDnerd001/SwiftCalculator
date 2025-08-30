@@ -6,6 +6,8 @@
 //
 import Foundation
 
+
+
 struct BiOp:OpInfo{
     let precedence: Int
     
@@ -80,12 +82,117 @@ struct MultiFunc{
 
 
 extension MultiFunc{
+    
+    static func sum(nums:[Double])->Double{
+        return nums.reduce(into: 0) { partialResult, val in
+            partialResult+=val
+        }
+    }
+    
+    static func mean(nums:[Double])->Double{
+        let count = nums.count
+        return sum(nums: nums)/Double(count)
+    }
+    
+    static func variance(nums:[Double])->Double{
+        let count = nums.count
+        let mea = mean(nums: nums)
+        return distSQ(nums: nums.map({ val in
+            val - mea
+        }))/Double(count)
+    }
+    
+    static func distSQ(nums:[Double])->Double{
+        return sum(nums: nums.map { val in
+            val*val
+        })
+    }
+    
+    static func nCr(nums:[Double])->Double{
+        if nums.count != 2{
+            return -1
+        }
+        let n:Int = Int(nums[0])
+        let k = Int(nums[1])
+        
+        if k==0 || k == n{
+            return 1
+        }
+        var arr:[Int] = Array(repeating: 1, count: k+1)
+        
+        for i in 2...n {
+            // Update array from right to left
+            let start = min(i, k)
+            let end = max(1, k + i - n)  // Ensure we don't go below 1
+            for j in stride(from: start, through: end, by: -1) {
+                arr[j] += arr[j - 1]
+            }
+        }
+        
+        return Double(arr[k])
+    }
+    
+    static func nPr(nums:[Double])->Double{
+        if nums.count != 2{
+            return -1
+        }
+        
+        var n = nums[0]
+        var r = nums[1]
+        var result = n
+        for i in stride(from: n-1, to: n - r, by: -1) {
+            result *= i
+        }
+        return result
+    }
+    /*def binomial(n,k):
+     if k==0 or k == n:
+     return 1
+     arr = [1]*(k+1)
+     
+     for i in range(2,n+1):
+     for j in range(min(i,k)\
+     ,max(-1,k+i-n-1)\
+     ,-1):
+     if j==0 or j == i:
+     arr[j]=1
+     else:
+     arr [j] = arr[j]+arr[j-1]
+     #print(f"at {i},{j}: {arr[j]}")
+     
+     return arr[j]*/
+    
+    
     static let dict:[String:Self] = [
         "max": Self.init(arg: .max, fun: { vals in
             vals.max()!
         }),
         "min": Self.init(arg: .max, fun: { vals in
             vals.min()!
+        }),
+        "dist": Self.init(arg: .max, fun: { vals in
+            sqrt(distSQ(nums: vals))
+        }),
+        "distsq": Self.init(arg: .max, fun: { vals in
+            distSQ(nums: vals)
+        }),
+        "mean": Self.init(arg: .max, fun: { vals in
+            mean(nums: vals)
+        }),
+        "sum": Self.init(arg: .max, fun: { vals in
+            sum(nums: vals)
+        }),
+        "variance": Self.init(arg: .max, fun: { vals in
+            variance(nums: vals)
+        }),
+        "std": Self.init(arg: .max, fun: { vals in
+            sqrt(variance(nums: vals))
+        }),
+        "ncr": Self.init(arg: .max, fun: { vals in
+            nCr(nums: vals)
+        }),
+        "npr": Self.init(arg: .max, fun: { vals in
+            nPr(nums: vals)
         }),
         "df": Self.init(arg: 2, fun: { vals in
             vals.max()!
@@ -148,6 +255,15 @@ struct Unifunc{
         },
         "ceil": { val in
             return ceil(val)
+        },
+        "sign": { val in
+            if val == 0 {
+                return 0
+            }else if val.sign == .minus{
+                return -1
+            }else{
+                return 1
+            }
         },
         "e": { val in
             return pow(10, val)

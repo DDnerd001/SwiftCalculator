@@ -15,6 +15,7 @@ import RegexBuilder
 
 
 struct Calculator{
+    static let symOp = Array(BiOp.dict.keys.sorted())+Array(UniOp.dict.keys.sorted())
     
     var memory:Memory = Memory()
     
@@ -326,9 +327,9 @@ struct Calculator{
                 throw CalError.InvalidMemory(str: "\(node.val.str) is not a function")
             }
         case .postfix:
-            if let f = Unifunc.dict[node.val.str]{
+            if let f = UniOp.dict[node.val.str]{
                 if let left = node.nodes.first{
-                    return f(try output(node: left))
+                    return f.fun(try output(node: left))
                 }else{
                     throw CalError.InvalidExpression(str: "Input for \(node.val.str) is not found")
                 }

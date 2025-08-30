@@ -118,7 +118,23 @@ struct ContentView: View {
             
             ScrollView {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 80), spacing: 16)]) {
+                    let keys = Array(BiOp.dict.keys.sorted())+Array(UniOp.dict.keys.sorted())
+                    
+                    ForEach(keys, id: \.self) { fn in
+                        FunctionButton(fn: fn, input: self.$input)
+                    }
+                }
+                Divider()
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 80), spacing: 16)]) {
                     let keys = Array(Unifunc.dict.keys.sorted())
+                    
+                    ForEach(keys, id: \.self) { fn in
+                        FunctionButton(fn: fn, input: self.$input)
+                    }
+                }
+                Divider()
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 80), spacing: 16)]) {
+                    let keys = Array(MultiFunc.dict.keys.sorted())
                     
                     ForEach(keys, id: \.self) { fn in
                         FunctionButton(fn: fn, input: self.$input)
