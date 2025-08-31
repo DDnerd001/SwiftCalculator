@@ -37,6 +37,7 @@ struct BiOp:OpInfo{
         "^":Self.init(precedence: 3, associativity: .right, fun:{ lhs, rhs in
             return pow(lhs,rhs)
         })
+        
     ]
 }
 
@@ -145,6 +146,43 @@ extension MultiFunc{
         }
         return result
     }
+    
+    // GCD for two integers
+    static func gcd(_ a: Int, _ b: Int) -> Int {
+        var a = abs(a)
+        var b = abs(b)
+        while b != 0 {
+            let temp = b
+            b = a % b
+            a = temp
+        }
+        return a
+    }
+
+    // LCM for two integers
+    static func lcm(_ a: Int, _ b: Int) -> Int {
+        return abs(a * b) / gcd(a, b)
+    }
+
+    // GCD for a list of Doubles (treated as integers)
+    static func gcd(list: [Double]) -> Double {
+        guard let first = list.first else { return 0 }
+        var result = Int(first)
+        for num in list.dropFirst() {
+            result = gcd(result, Int(num))
+        }
+        return Double(result)
+    }
+
+    // LCM for a list of Doubles (treated as integers)
+    static func lcm(list: [Double]) -> Double {
+        guard let first = list.first else { return 0 }
+        var result = Int(first)
+        for num in list.dropFirst() {
+            result = lcm(result, Int(num))
+        }
+        return Double(result)
+    }
     /*def binomial(n,k):
      if k==0 or k == n:
      return 1
@@ -188,15 +226,22 @@ extension MultiFunc{
         "std": Self.init(arg: .max, fun: { vals in
             sqrt(variance(nums: vals))
         }),
-        "ncr": Self.init(arg: .max, fun: { vals in
+        "lcm": Self.init(arg: .max, fun: { vals in
+            lcm(list: vals)
+        }),
+        "gcd": Self.init(arg: .max, fun: { vals in
+            gcd(list: vals)
+        }),
+        "ncr": Self.init(arg: 2, fun: { vals in
             nCr(nums: vals)
         }),
-        "npr": Self.init(arg: .max, fun: { vals in
+        "npr": Self.init(arg: 2, fun: { vals in
             nPr(nums: vals)
         }),
         "df": Self.init(arg: 2, fun: { vals in
             vals.max()!
         })
+        
     ]
 }
 
@@ -281,12 +326,12 @@ struct Memory{
         case value(Double)
         case expression(String, ExprNode)
         
-        var value:Double{
+        func value(_ memory:Memory = Memory())throws->Double{
             switch self {
             case .value(let double):
                 return double
             case .expression(let string, let exprNode):
-                return .nan
+                return try Calculator.output(node: exprNode, memory: memory)
             }
         }
         
@@ -310,24 +355,29 @@ struct Memory{
         
         var description:String{
             switch self {
-            case .value:
-                return self.value.description
+            case .value(let double):
+                return double.description
             case .expression(let string, let exprNode):
                 return string
             }
         }
     }
     
-    var res:ExprNode? = nil
     
     var dict:[String:Content] = [
         "PI": .value(Double.pi),
         "E": .value(exp(1)),
         "ANS":.value(0)
+        ,"REF":.expression("ANS", .init(val: .init(str: "ANS", type: .variable), childs: []))
     ]
     
+    
+}
+
+extension Memory{
+    
     func isReserved(_ key: String) -> Bool {
-        return ["ANS", "PI", "E"].contains(key)
+        return ["ANS", "PI", "E","RES"].contains(key)
     }
     
     mutating func addVal(key:String, val:Double){
@@ -348,4 +398,21 @@ struct Memory{
         }
         self.dict.updateValue(self.dict["ANS"]!, forKey: key)
     }
+    
+    mutating func addRef(expr:String, node:ExprNode)throws{
+        var ex = expr
+        if ex.contains("REF"){
+            ex = ex.replacingOccurrences(of: "REF", with: "ANS")
+        }
+        var n2 = node
+        ExprNode.apply(root: n2) { e in
+            if e.val.str == "REF"{
+                e.val = Entry.init(str: "ANS", type: .variable)
+            }
+        }
+        
+        self.dict.updateValue(.expression(ex, n2), forKey: "REF")
+    }
+    
+    
 }

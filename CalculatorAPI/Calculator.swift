@@ -130,6 +130,7 @@ struct Calculator{
         //print(self.printTree(self.root))
         self.result = try Self.output(node: root!, memory: memory)
         self.memory.addVal(key: "ANS", val: self.result)
+        try self.memory.addRef(expr: self.expression, node: self.root!)
     }
     
     
@@ -305,7 +306,7 @@ struct Calculator{
             }
         case .variable:
             if let x = memory.dict[node.val.str]{
-                return x.value
+                return try x.value(memory)
             }else{
                 throw CalError.InvalidMemory(str: "\(node.val.str) not in memory")
             }

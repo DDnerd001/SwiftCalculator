@@ -111,3 +111,14 @@ public class ExprNode {
     
     
 }
+
+
+extension ExprNode{
+    
+    static func apply(root:ExprNode, op:(ExprNode)->()){
+        op(root)
+        for node in root.nodes{
+            apply(root: node, op: op)
+        }
+    }
+}
