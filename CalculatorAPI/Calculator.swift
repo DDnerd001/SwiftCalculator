@@ -84,7 +84,10 @@ struct Calculator{
         buffer.replace(/(\d+)(\s*)([a-zA-Z]+)/) { match in
             "\(match.1)*\(match.3)"
         }
-        buffer.replace(/([A-Z]+)(\s*)(\d+)/) { match in
+        buffer.replace(/([A-Z]+)(\s+)([A-Z]+)/) { match in
+            "\(match.1)*\(match.3)"
+        }
+        buffer.replace(/([A-Z]+)(\s+)([A-Z]+)/) { match in
             "\(match.1)*\(match.3)"
         }
         buffer.replace(/\s+/) { match in
@@ -123,11 +126,12 @@ struct Calculator{
          "\(e.str):\(e.type),"
          }))*/
         try infixToPostfix()
-        /*print(self.postfix.map({ e in
+        /*
+        print(self.postfix.map({ e in
          "\(e.str)+\(e.type),"
          }))*/
         try self.toTree()
-        //print(self.printTree(self.root))
+        print(self.printTree(self.root))
         self.result = try Self.output(node: root!, memory: memory)
         self.memory.addVal(key: "ANS", val: self.result)
         try self.memory.addRef(expr: self.expression, node: self.root!)
@@ -150,7 +154,7 @@ struct Calculator{
                 // Functions go onto the stack
             case .function:
                 stack.append(token)
-                output.append(Entry.init(str: ",", type: .comma))//use as sentinal...
+                output.append(Entry.init(str: "sentinal", type: .comma))//use as sentinal...
                 
                 // Commas: pop until left parenthesis
             case .comma:
@@ -221,8 +225,13 @@ struct Calculator{
         var stack: [ExprNode] = []
         
         for token in self.postfix {
+            /*
+            print(stack.map({ e in
+             printTree(e)
+             }))
+            print(token.str)*/
             switch token.type {
-            case .number, .variable:
+            case .number, .variable, .comma:
                 // Leaf nodes
                 stack.append(ExprNode(val: token, childs: []))
                 
@@ -254,11 +263,11 @@ struct Calculator{
                 var args: [ExprNode] = []
                 
                 // Pop until sentinel comma
-                while let last = stack.last, last.val.type != .comma {
+                while let last = stack.last, last.val.str != "sentinal" {
                     args.insert(stack.removeLast(), at: 0)
                 }
                 // Remove the sentinel
-                if let last = stack.last, last.val.type == .comma {
+                if let last = stack.last, last.val.str == "sentinal" {
                     _ = stack.popLast()
                 }
                 
@@ -269,7 +278,7 @@ struct Calculator{
                 
                 stack.append(ExprNode(val: token, childs: args))
                 
-            case .lb, .rb, .comma:
+            case .lb, .rb:
                 break // handled in infix → postfix
             }
         }
@@ -291,7 +300,7 @@ struct Calculator{
                 printTree(e)
             }).joined(separator: ",")
         }
-        return "\(node.val.str)(\(str)"
+        return "\(node.val.str)(\(str))"
     }
     
     
@@ -320,7 +329,7 @@ struct Calculator{
             }
             if let f = Unifunc.dict[node.val.str]{
                 if let arg = node.nodes.first{
-                    return f(try output(node: arg, memory: memory))
+                    return try f(try output(node: arg, memory: memory))
                 }else{
                     throw CalError.InvalidExpression(str: "Input for \(node.val.str) is not found")
                 }
@@ -330,7 +339,7 @@ struct Calculator{
         case .infix:
             if let f = BiOp.dict[node.val.str]{
                 if node.nodes.count == 2{
-                    return f.fun(try output(node: node.nodes[0], memory: memory), try output(node: node.nodes[1], memory: memory))
+                    return try f.fun(try output(node: node.nodes[0], memory: memory), try output(node: node.nodes[1], memory: memory))
                 }else{
                     throw CalError.InvalidExpression(str: "Inputs for \(node.val.str) are not found")
                 }
@@ -340,7 +349,7 @@ struct Calculator{
         case .postfix:
             if let f = UniOp.dict[node.val.str]{
                 if let left = node.nodes.first{
-                    return f.fun(try output(node: left, memory: memory))
+                    return try f.fun(try output(node: left, memory: memory))
                 }else{
                     throw CalError.InvalidExpression(str: "Input for \(node.val.str) is not found")
                 }

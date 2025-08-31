@@ -14,63 +14,83 @@ struct ContentView: View {
     @State private var input2: String = ""
     @State private var errorMessage: String = ""
     
+    
+    func clear(){
+        calculator.clear()
+        input = ""
+        input2 = ""
+        errorMessage = ""
+    }
+    
+    
     var body: some View {
-        
-        VStack(alignment: .leading, spacing: 16) {
-            
-            // Input expression
-            HStack {
-                TextField("Enter expression", text: $input)
-                    .textFieldStyle(RoundedBorderTextFieldStyle())
+        HStack{
+            VStack(alignment: .leading, spacing: 16) {
                 
-                Button("Evaluate") {
-                    evaluate()
+                // Input expression
+                self.displayMonitor
+                
+                Divider()
+                HStack{
+                    KeypadView(input: $input, f1: clear, f2:evaluate)
+                        .frame(width: 320, height: 400)
+                        .fixedSize()
+                    VStack{
+                        // Memory values
+                        self.memory
+                        // Functions list
+                        self.functions
+                    }
+                    .frame(width: 350, height: 400)
+                    .fixedSize()
+                    
                 }
-                .buttonStyle(.borderedProminent)
-            }
-            .padding(.horizontal)
-            // Parsed expression
-            if !calculator.expression.isEmpty {
-                Text("Parsed: \(calculator.expression)")
-                    .font(.subheadline)
-                    .foregroundColor(.secondary)
-                    .padding(.horizontal)
+                Spacer()
             }
             
-            // Result or error
-            if !calculator.result.isNaN {
-                Text("Result: \(String(calculator.result))")
-                    .font(.title2)
-                    .fontWeight(.bold)
-                    .foregroundColor(.blue)
-                    .padding(.horizontal)
+            if calculator.root != nil {
+                Divider()
+                self.tree
             }
-            if !errorMessage.isEmpty {
-                Text("Error: \(errorMessage)")
-                    .foregroundColor(.red)
-                    .padding(.horizontal)
-            }
-            
-            Divider()
-            HStack{
-                VStack{
-                    // Memory values
-                    self.memory
-                    
-                    Divider()
-                    
-                    // Functions list
-                    self.functions
-                }
-                if calculator.root != nil {
-                    self.tree
-                }
-            }
-            Spacer()
         }
         
-        
     }
+    
+    @ViewBuilder var displayMonitor:some View{
+        
+        HStack {
+            TextField("Enter expression", text: $input)
+                .textFieldStyle(RoundedBorderTextFieldStyle())
+            
+            Button("Evaluate") {
+                evaluate()
+            }
+            .buttonStyle(.borderedProminent)
+        }
+        .padding(.horizontal)
+        // Parsed expression
+        if !calculator.expression.isEmpty {
+            Text("Parsed: \(calculator.expression)")
+                .font(.subheadline)
+                .foregroundColor(.secondary)
+                .padding(.horizontal)
+        }
+        
+        // Result or error
+        if !calculator.result.isNaN {
+            Text("Result: \(String(calculator.result))")
+                .font(.title2)
+                .fontWeight(.bold)
+                .foregroundColor(.blue)
+                .padding(.horizontal)
+        }
+        if !errorMessage.isEmpty {
+            Text("Error: \(errorMessage)")
+                .foregroundColor(.red)
+                .padding(.horizontal)
+        }
+    }
+    
     
     var memory:some View{
         VStack(alignment: .leading) {
@@ -100,7 +120,7 @@ struct ContentView: View {
                         Button(key) {
                             inputAppend(key)
                         }
-                            .fontWeight(.bold)
+                        .fontWeight(.bold)
                         Spacer()
                         Text("\(calculator.memory.dict[key]!.description)")
                             .fontWeight(.bold)
@@ -149,7 +169,7 @@ struct ContentView: View {
     
     
     var tree:some View{
-        VStack(alignment: .leading) {
+        VStack(alignment: .center) {
             Text("Expression Tree")
                 .font(.headline)
             

@@ -10,6 +10,7 @@ enum CalError:Error{
     case InvalidMemory(str:String)
     case InvalidFunction(str:String)
     case NotANumber(str:String)
+    case InvalidOperation(String)
     case AlgorithmError(String)
 }
 

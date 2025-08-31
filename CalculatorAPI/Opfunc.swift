@@ -16,7 +16,7 @@ struct BiOp:OpInfo{
     let fun:Biop
     
     
-    typealias Biop = (_ lhs:Double, _ rhs:Double)->Double
+    typealias Biop = (_ lhs:Double, _ rhs:Double)throws->Double
     
     static let dict:[String:BiOp] = [
         "+":Self.init(precedence: 1, associativity: .left, fun:{ lhs, rhs in
@@ -29,9 +29,15 @@ struct BiOp:OpInfo{
             return lhs*rhs
         }),
         "/":Self.init(precedence: 2, associativity: .left, fun:{ lhs, rhs in
+            if rhs == 0{
+                throw CalError.InvalidOperation("Division by zero")
+            }
             return lhs/rhs
         }),
         "%":Self.init(precedence: 2, associativity: .left, fun:{ lhs, rhs in
+            if rhs == 0{
+                throw CalError.InvalidOperation("Division by zero")
+            }
             return lhs.truncatingRemainder(dividingBy: rhs)
         }),
         "^":Self.init(precedence: 3, associativity: .right, fun:{ lhs, rhs in
@@ -52,13 +58,13 @@ struct UniOp{
     let fun:uniop
     
     
-    typealias uniop = (_ value:Double)->Double
+    typealias uniop = (_ value:Double)throws->Double
     
     static let dict:[String:Self] = [
         "!":Self.init(t: .postfix, fun: { val in
             var x:Int = 1
             if val<1{
-                return Double(x)
+                throw CalError.InvalidOperation("\(val) negative")
             }
             for i in 2...Int(val){
                 x = x*i
@@ -77,7 +83,7 @@ struct MultiFunc{
     
     let fun:multifunc
     
-    typealias multifunc = (_ vals:[Double])->Double
+    typealias multifunc = (_ vals:[Double])throws->Double
     
 }
 
@@ -211,33 +217,17 @@ extension MultiFunc{
         "dist": Self.init(arg: .max, fun: { vals in
             sqrt(distSQ(nums: vals))
         }),
-        "distsq": Self.init(arg: .max, fun: { vals in
-            distSQ(nums: vals)
-        }),
-        "mean": Self.init(arg: .max, fun: { vals in
-            mean(nums: vals)
-        }),
-        "sum": Self.init(arg: .max, fun: { vals in
-            sum(nums: vals)
-        }),
-        "variance": Self.init(arg: .max, fun: { vals in
-            variance(nums: vals)
-        }),
+        "distsq": Self.init(arg: .max, fun: distSQ),
+        "mean": Self.init(arg: .max, fun: mean),
+        "sum": Self.init(arg: .max, fun: sum),
+        "variance": Self.init(arg: .max, fun: variance),
         "std": Self.init(arg: .max, fun: { vals in
             sqrt(variance(nums: vals))
         }),
-        "lcm": Self.init(arg: .max, fun: { vals in
-            lcm(list: vals)
-        }),
-        "gcd": Self.init(arg: .max, fun: { vals in
-            gcd(list: vals)
-        }),
-        "ncr": Self.init(arg: 2, fun: { vals in
-            nCr(nums: vals)
-        }),
-        "npr": Self.init(arg: 2, fun: { vals in
-            nPr(nums: vals)
-        }),
+        "lcm": Self.init(arg: .max, fun: lcm),
+        "gcd": Self.init(arg: .max, fun: gcd),
+        "ncr": Self.init(arg: 2, fun: nCr),
+        "npr": Self.init(arg: 2, fun: nPr),
         "df": Self.init(arg: 2, fun: { vals in
             vals.max()!
         })
@@ -247,60 +237,66 @@ extension MultiFunc{
 
 struct Unifunc{
     
-    typealias UniOp = (_ val:Double)->Double
+    typealias UniOp = (_ val:Double)throws->Double
     
     static let dict:[String:UniOp] = [
-        "sin": { val in
-            return sin(val)
-        },
-        "cos": { val in
-            return cos(val)
-        },
-        "tan": { val in
-            return tan(val)
-        },
-        "sinh": { val in
-            return sinh(val)
-        },
-        "cosh": { val in
-            return cosh(val)
-        },
-        "tanh": { val in
-            return tanh(val)
-        },
+        "sin": sin,
+        "cos": cos,
+        "tan": tan,
+        "sinh": sinh,
+        "cosh": cosh,
+        "tanh": tanh,
         "arcsin": { val in
+            if val > 1 || val < -1{
+                throw CalError.InvalidOperation("\(val) out of range of arcsin:[-1,1]}")
+            }
             return asin(val)
         },
         "arccos": { val in
+            if val > 1 || val < -1{
+                throw CalError.InvalidOperation("\(val) out of range of arccos:[-1,1]")
+            }
             return acos(val)
         },
-        "arctan": { val in
-            return atan(val)
+        "arctan": atan,
+        "arcsinh": { val in
+            return asinh(val)
         },
-        "round": { val in
-            return round(val)
+        "arccosh": { val in
+            if val < 1{
+                throw CalError.InvalidOperation("\(val) out of range of arccosh:[1,Inf)")
+            }
+            return acosh(val)
         },
+        "arctanh": { val in
+            if val > 1 || val < -1{
+                throw CalError.InvalidOperation("\(val) out of range of arctanh:[-1,1]")
+            }
+            return atanh(val)
+        },
+        "round": round,
         "sqrt": { val in
+            if val < 0{
+                throw CalError.InvalidOperation("\(val) out of range of sqrt:[0,Inf)")
+            }
             return val.squareRoot()
         },
         "log": { val in
+            if val <= 0{
+                throw CalError.InvalidOperation("\(val) out of range of log:(0,Inf)")
+            }
             return log10(val)
         },
         "ln": { val in
+            if val <= 0{
+                throw CalError.InvalidOperation("\(val) out of range of log:(0,Inf)")
+            }
             return log(val)
         },
-        "exp": { val in
-            return exp(val)
-        },
-        "abs": { val in
-            return abs(val)
-        },
-        "floor": { val in
-            return floor(val)
-        },
-        "ceil": { val in
-            return ceil(val)
-        },
+        "exp": exp,
+        "abs": abs,
+        "floor": floor,
+        "ceil": ceil,
         "sign": { val in
             if val == 0 {
                 return 0
